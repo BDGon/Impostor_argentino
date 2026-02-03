@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>El Impostor Argentino</title>
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body {
+            background-color: #121212;
+            color: #ffffff;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        .pantalla {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            padding: 20px;
+            background-color: #121212;
+            transition: opacity 0.3s;
+            z-index: 10;
+            overflow-y: auto;
+        }
+        .oculto { display: none !important; }
+        
+        h1 { font-size: 2.5rem; margin-bottom: 10px; color: #00d4ff; text-align: center; text-shadow: 0 0 10px rgba(0, 212, 255, 0.3); }
+        h2 { font-size: 2rem; margin-bottom: 20px; color: #ffeb3b; }
+        p { font-size: 1.2rem; color: #aaaaaa; text-align: center; margin-bottom: 30px; }
+
+        .logo-principal {
+            width: 85%; max-width: 280px; height: auto; margin-bottom: 10px; 
+            border-radius: 50%; filter: drop-shadow(0 0 15px rgba(0, 0, 0, 0.8));
+        }
+        
+        /* Controles */
+        .seccion-control { margin-bottom: 20px; width: 100%; display: flex; flex-direction: column; align-items: center; }
+        .titulo-control { margin-bottom: 10px !important; font-size: 0.9rem !important; color: #666 !important; text-transform: uppercase; letter-spacing: 1px; }
+        .control-jugadores { display: flex; align-items: center; gap: 20px; font-size: 2.5rem; font-weight: bold; color: #fff; }
+        
+        #container-impostores { transition: all 0.3s ease; opacity: 1; }
+        #container-impostores.disabled { opacity: 0; pointer-events: none; height: 0; margin: 0; overflow: hidden; }
+
+        .btn-circle {
+            width: 50px; height: 50px; border-radius: 50%; font-size: 1.8rem; padding: 0; 
+            display: flex; justify-content: center; align-items: center;
+            background: #222; border: 2px solid #555; color: white; transition: 0.2s;
+        }
+        .btn-circle:active { background: #444; border-color: #fff; }
+
+        .btn-impostor { border-color: #d32f2f; color: #d32f2f; }
+        .btn-impostor:active { background: #d32f2f; color: white; }
+        #numero-impostores { color: #d32f2f; }
+        
+        .btn-primary {
+            background-color: transparent; color: #00d4ff; border: 2px solid #00d4ff;
+            padding: 15px 50px; font-size: 1.5rem; border-radius: 50px; cursor: pointer;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.1); transition: all 0.2s;
+            text-transform: uppercase; font-weight: bold; letter-spacing: 1px;
+            margin-bottom: 15px; width: 100%; max-width: 300px;
+        }
+        .btn-primary:active { background-color: #00d4ff; color: #000; transform: scale(0.95); }
+        
+        .btn-special {
+            background-color: transparent; color: #ffca28; border: 2px solid #ffca28;
+            padding: 12px 30px; font-size: 1.1rem; border-radius: 50px; cursor: pointer;
+            box-shadow: 0 0 10px rgba(255, 202, 40, 0.1); transition: all 0.2s;
+            text-transform: uppercase; font-weight: bold; letter-spacing: 1px;
+            width: 100%; max-width: 300px;
+        }
+        .btn-special:active { background-color: #ffca28; color: #000; transform: scale(0.95); }
+
+        .btn-matecito {
+            background-color: transparent; color: #ffffff; border: 2px solid #00c6ba;
+            padding: 12px 30px; font-size: 1rem; border-radius: 50px; cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 198, 186, 0.2); transition: all 0.2s;
+            font-weight: bold; width: 100%; max-width: 300px; margin-top: 15px;
+            display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none;
+        }
+        .btn-matecito:active { background-color: #00c6ba; color: #000; transform: scale(0.95); }
+
+        .btn-secundario {
+            border: 2px solid #ff4081; color: #ff4081; background: transparent;
+            padding: 12px 40px; border-radius: 50px; font-size: 1.2rem; margin-top: 20px;
+        }
+        .btn-secundario:active { background-color: #ff4081; color: #fff; }
+
+        /* --- MENÚ TIPO VENTANA (FIXED) --- */
+        .btn-opciones {
+            background: #222;
+            border: 1px solid #555;
+            color: #aaa;
+            padding: 8px 25px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 15px;
+        }
+        .btn-opciones:active { background: #444; color: white; }
+
+        /* Fondo oscuro que cubre toda la pantalla */
+        .menu-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); /* Fondo negro semitransparente */
+            z-index: 2000; /* Muy alto para tapar todo */
+            display: flex; justify-content: center; align-items: center;
+            backdrop-filter: blur(5px);
+        }
+
+        /* La cajita del menú */
+        .menu-box {
+            background: #222;
+            width: 85%; max-width: 300px;
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid #444;
+            display: flex; flex-direction: column; gap: 15px;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            text-align: center;
+            animation: popIn 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .menu-titulo { color: #fff; margin-bottom: 5px; font-size: 1.5rem; }
+
+        .menu-link {
+            display: block; width: 100%; padding: 12px;
+            background: #333; color: white; text-decoration: none;
+            border-radius: 10px; font-weight: bold; border: 1px solid #444;
+        }
+        .menu-link:active { background: #00d4ff; color: black; border-color: #00d4ff; }
+
+        .btn-cerrar-menu {
+            margin-top: 10px; background: transparent; border: none;
+            color: #d32f2f; font-size: 1rem; font-weight: bold; cursor: pointer; padding: 10px;
+        }
+
+        /* --- TARJETAS --- */
+        .tarjeta {
+            background-color: #1e1e1e;
+            width: 100%; max-width: 320px; height: 350px;
+            border-radius: 25px; 
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            border: 3px dashed #444; margin-bottom: 30px;
+            transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            padding: 15px; text-align: center; position: relative; overflow: hidden;
+        }
+        .tarjeta.revelada {
+            background-color: #00d4ff; border-style: solid; border-color: #00d4ff;
+            box-shadow: 0 0 50px rgba(0, 212, 255, 0.7); transform: scale(1.03);
+        }
+        .tarjeta.impostor {
+            background-color: #d32f2f !important; border-color: #d32f2f !important;
+            box-shadow: 0 0 50px rgba(211, 47, 47, 0.8);
+        }
+
+        #aviso-toque { font-size: 1.2rem; color: #aaa; pointer-events: none; transition: opacity 0.2s; }
+        .revelada #aviso-toque { display: none !important; }
+        .info-revelada { display: none; flex-direction: column; justify-content: center; align-items: center; height: 100%; width: 100%; }
+        .revelada .info-revelada { display: flex; }
+
+        .texto-rol { font-size: 1.4rem; color: #ffffff; margin-bottom: 10px; font-weight: 700; text-shadow: 0 2px 4px rgba(0,0,0,0.4); }
+        .palabra-grande {
+            font-size: clamp(1.8rem, 8vw, 3.4rem); color: #ffffff; font-weight: 900;
+            text-transform: uppercase; margin: 10px 0; line-height: 1.1;
+            text-shadow: 0 4px 8px rgba(0,0,0,0.5);
+            white-space: nowrap; width: 100%; display: block;
+        }
+        .subtitulo-pista { font-size: 1.1rem; color: #f0f0f0; margin-top: 5px; font-weight: 600; text-shadow: 0 2px 4px rgba(0,0,0,0.4); }
+        .emoji-grande { font-size: 4rem; margin-bottom: 10px; }
+
+        /* --- TEMPORIZADOR Y MODAL ALERTA --- */
+        #temporizador-box {
+            font-size: 3rem; font-weight: bold; color: #fff;
+            margin: 20px 0; font-family: monospace;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.2);
+        }
+        .tiempo-agotado { color: #d32f2f !important; animation: parpadeo 1s infinite; }
+        @keyframes parpadeo { 0% {opacity: 1;} 50% {opacity: 0.5;} 100% {opacity: 1;} }
+
+        .btn-stop {
+            margin-top: 15px; width: 60px; height: 60px; border-radius: 50%;
+            border: 2px solid #d32f2f; background: transparent; color: #d32f2f;
+            font-size: 2rem; font-weight: bold; cursor: pointer;
+            box-shadow: 0 0 10px rgba(211, 47, 47, 0.4); transition: all 0.2s;
+        }
+        .btn-stop:active { background-color: #d32f2f; color: #fff; transform: scale(0.9); }
+
+        .contenedor-timer { display: flex; align-items: center; justify-content: center; gap: 15px; margin: 20px 0; }
+
+        .btn-revelar {
+            margin-top: 20px; background: transparent; border: 2px solid #d32f2f;
+            color: #d32f2f; padding: 12px 30px; font-size: 1.1rem; border-radius: 50px;
+            font-weight: bold; cursor: pointer; box-shadow: 0 0 10px rgba(211, 47, 47, 0.4);
+            transition: all 0.2s;
+        }
+        .btn-revelar:active { background-color: #d32f2f; color: #fff; transform: scale(0.95); }
+
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 999;
+        }
+        .modal-contenido {
+            background: #1e1e1e; padding: 25px; border-radius: 20px; text-align: center;
+            max-width: 300px; width: 90%; box-shadow: 0 0 20px rgba(0,0,0,0.8);
+        }
+        .modal-contenido p { font-size: 1.2rem; color: #fff; margin-bottom: 20px; }
+        .impostor-rojo { color: #d32f2f; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="overlayMenu" class="menu-overlay oculto" onclick="cerrarMenu(event)">
+        <div class="menu-box">
+            <h3 class="menu-titulo">Opciones</h3>
+            <a href="https://drive.google.com/file/d/19tkWZ9mUMQzcYZob29nbzP27YbmKcSeI/view?usp=drivesdk" target="_blank" class="menu-link">🤖 Descargar APK</a>
+            <a href="https://docs.google.com/forms/d/e/1FAIpQLSfPBWcdzxFfuxZjV22p9V5gjx23GbNYVNK_8XPfC7VgDl1mXQ/viewform?usp=publish-editor" target="_blank" class="menu-link">💡 Enviar Sugerencia</a>
+            
+            <button onclick="toggleMenu()" class="btn-cerrar-menu">Cerrar</button>
+        </div>
+    </div>
+
+    <div id="pantalla-inicio" class="pantalla">
+        <img src="logo.jpg" alt="El Impostor" class="logo-principal">
+        
+        <div class="seccion-control">
+            <p class="titulo-control">CANTIDAD DE JUGADORES</p>
+            <div class="control-jugadores">
+                <button class="btn-circle" onclick="cambiarJugadores(-1)">-</button>
+                <span id="numero-jugadores">3</span>
+                <button class="btn-circle" onclick="cambiarJugadores(1)">+</button>
+            </div>
+        </div>
+
+        <div id="container-impostores" class="seccion-control disabled">
+            <p class="titulo-control" style="color: #d32f2f !important;">CANTIDAD DE IMPOSTORES</p>
+            <div class="control-jugadores">
+                <button class="btn-circle btn-impostor" onclick="cambiarImpostores(-1)">-</button>
+                <span id="numero-impostores">1</span>
+                <button class="btn-circle btn-impostor" onclick="cambiarImpostores(1)">+</button>
+            </div>
+        </div>
+
+        <button class="btn-primary" onclick="iniciarJuego(false)">¡JUGAR!</button>
+        <button class="btn-special" onclick="iniciarJuego(true)">⭐ Palabra Semanal</button>
+        
+        <button onclick="toggleMenu()" class="btn-opciones">⚙️ Opciones</button>
+
+        <a href="https://link.mercadopago.com.ar/graxdeungrafiquito" target="_blank" class="btn-matecito">
+            🧉 Regálame un Matecito
+        </a>
+        
+        <p style="font-size: 0.8rem; margin-top: 15px; color: #444;">Hecho en Argentina 🇦🇷</p>
+    </div>
+
+    <div id="pantalla-revelar" class="pantalla oculto">
+        <h2>Jugador <span id="turno-actual">1</span></h2>
+        <p style="margin-bottom: 20px;">Pasale el celu a este jugador.</p>
+        
+        <div class="tarjeta" id="tarjeta-palabra">
+            <p id="aviso-toque">Mantené apretado para ver</p>
+            <div class="info-revelada">
+                <p id="texto-rol" class="texto-rol">Rol del jugador</p>
+                <h1 id="palabra-secreta" class="palabra-grande">PALABRA</h1>
+                <p id="subtitulo-tipo" class="subtitulo-pista"></p>
+            </div>
+        </div>
+
+        <button id="btn-siguiente" class="btn-primary oculto" onclick="siguienteJugador()">Siguiente</button>
+    </div>
+
+    <div id="pantalla-juego" class="pantalla oculto">
+        <div class="emoji-grande">🚨</div>
+        <h1>¡A Debatir!</h1>
+        
+       <div class="contenedor-timer">
+            <div id="temporizador-box">03:00</div>
+            <button class="btn-stop" onclick="detenerContador()">✖</button>
+       </div>
+        
+        <div style="background: #222; padding: 20px; border-radius: 10px; border: 1px solid #444; width: 100%; max-width: 320px;">
+            <p style="margin:0; color: #fff; font-weight: bold;">⚠️ Misión:</p>
+            <p style="margin:10px 0 0 0; font-size: 0.95rem;">Los impostores tienen una <b>pista</b> sobre la palabra real.<br>Descubran quién miente😈</p>
+        </div>
+            
+        <button class="btn-revelar" onclick="revelarImpostor()">🧐 Revelar impostor</button>
+            
+        <button class="btn-secundario" onclick="reiniciarJuego()">Jugamos de Vuelta</button>
+    </div>
+
+    <script>
+        // --- NUBE API ---
+        let palabraSemanal = { normal: "SCALONETA", pista: "CAMPEON" };
+
+        async function cargarPalabraNube() {
+            try {
+                const respuesta = await fetch('https://api.npoint.io/4ce566c3a0060f58004d'); 
+                const datos = await respuesta.json();
+                if(datos.normal && datos.pista) {
+                    palabraSemanal = datos;
+                }
+            } catch (error) { console.log("Error nube"); }
+        }
+        window.addEventListener('load', cargarPalabraNube);
+
+        // --- DATOS ---
+        const baseDatos = [
+            { normal: "Bondi", pista: "RUEDAS" },
+            { normal: "Milanesa", pista: "CARNE" },
+            { normal: "Bombilla", pista: "YERBA" },
+            { normal: "Fernet", pista: "HIELO" },
+            { normal: "Asado", pista: "FUEGO" },
+            { normal: "MACRI", pista: "GATO" },
+            { normal: "Messi", pista: "FUTBOL" },
+            { normal: "Facturas", pista: "DULCE" },
+            { normal: "Boliche", pista: "NOCHE" },
+            { normal: "Truco", pista: "CARTA" },
+            { normal: "Subte", pista: "CAPITAL FEDERAL" },
+            { normal: "Kiosco", pista: "GOLOSINAS" },
+            { normal: "Choripán", pista: "BRASA" },
+            { normal: "Empanada", pista: "REPULGUE" },
+            { normal: "Helado", pista: "VERANO" },
+            { normal: "Fútbol", pista: "TRIBUNA" },
+            { normal: "Guitarra", pista: "CUERDA" },
+            { normal: "Perro", pista: "COLA" },
+            { normal: "Playa", pista: "ARENA" },
+            { normal: "Dólar", pista: "VERDE" },
+            { normal: "Pizza", pista: "QUESO" },
+            { normal: "Sube", pista: "VIAJE" },
+            { normal: "Parrilla", pista: "HUMO" },
+            { normal: "Camiseta", pista: "TELA" },
+            { normal: "Estadio", pista: "CANCHA" },
+            { normal: "Tango", pista: "BAILE" },
+            { normal: "Alfajor", pista: "DULCE DE LECHE" },
+            { normal: "Chocotorta", pista: "DULCE DE LECHE" },
+            { normal: "Gaucho", pista: "CAMPO" },
+            { normal: "Vino", pista: "UVA" },
+            { normal: "Cataratas", pista: "AGUA" }
+        ];
+
+        let jugadoresTotal = 3;
+        let impostoresTotal = 1;
+        let jugadorActual = 1;
+        let impostoresIndices = []; 
+        let palabraJuego = {};
+        let tiempoRestante = 180; 
+        let intervaloTimer = null;
+
+        const lblJugadores = document.getElementById("numero-jugadores");
+        const lblImpostores = document.getElementById("numero-impostores");
+        const divImpostores = document.getElementById("container-impostores");
+        const pantallaInicio = document.getElementById("pantalla-inicio");
+        const pantallaRevelar = document.getElementById("pantalla-revelar");
+        const pantallaJuego = document.getElementById("pantalla-juego");
+        const lblTurno = document.getElementById("turno-actual");
+        const tarjeta = document.getElementById("tarjeta-palabra");
+        const lblPalabra = document.getElementById("palabra-secreta");
+        const lblRol = document.getElementById("texto-rol");
+        const lblSubtitulo = document.getElementById("subtitulo-tipo");
+        const btnSiguiente = document.getElementById("btn-siguiente");
+        const timerBox = document.getElementById("temporizador-box");
+
+        function vibrar(patron) {
+            if (navigator.vibrate) { try { navigator.vibrate(patron); } catch(e) {} }
+        }
+
+        function cambiarJugadores(n) {
+            vibrar(70);
+            jugadoresTotal += n;
+            if (jugadoresTotal < 3) jugadoresTotal = 3;
+            if (jugadoresTotal > 20) jugadoresTotal = 20;
+            lblJugadores.innerText = jugadoresTotal;
+            if (jugadoresTotal >= 5) {
+                divImpostores.classList.remove("disabled");
+            } else {
+                divImpostores.classList.add("disabled");
+                impostoresTotal = 1;
+                lblImpostores.innerText = impostoresTotal;
+            }
+        }
+
+        function cambiarImpostores(n) {
+            vibrar(70);
+            impostoresTotal += n;
+            if (impostoresTotal < 1) impostoresTotal = 1;
+            let maxPosible = Math.floor(jugadoresTotal / 2);
+            if (impostoresTotal > maxPosible) impostoresTotal = maxPosible;
+            lblImpostores.innerText = impostoresTotal;
+        }
+
+        function iniciarJuego(esSemanal) {
+            vibrar(100);
+            // Aseguramos que el menú esté cerrado al jugar
+            document.getElementById("overlayMenu").classList.add("oculto");
+            
+            if (esSemanal) {
+                palabraJuego = palabraSemanal;
+            } else {
+                const indiceAleatorio = Math.floor(Math.random() * baseDatos.length);
+                palabraJuego = baseDatos[indiceAleatorio];
+            }
+
+            impostoresIndices = [];
+            while(impostoresIndices.length < impostoresTotal) {
+                let candidato = Math.floor(Math.random() * jugadoresTotal) + 1;
+                if (!impostoresIndices.includes(candidato)) {
+                    impostoresIndices.push(candidato);
+                }
+            }
+
+            jugadorActual = 1;
+            pantallaInicio.classList.add("oculto");
+            pantallaRevelar.classList.remove("oculto");
+            actualizarPantallaRevelar();
+        }
+
+        function actualizarPantallaRevelar() {
+            lblTurno.innerText = jugadorActual;
+            tarjeta.className = "tarjeta"; 
+            btnSiguiente.classList.add("oculto");
+
+            if (impostoresIndices.includes(jugadorActual)) {   
+                lblRol.innerHTML = "🤫 ¡Sos el Impostor!";
+                lblPalabra.innerText = palabraJuego.pista;
+                lblSubtitulo.innerText = "(Pista de referencia)";
+            } else {
+                lblRol.innerHTML = "Eres un jugador";
+                lblPalabra.innerText = palabraJuego.normal;
+                lblSubtitulo.innerText = "(Palabra Secreta)";
+            }
+        }
+
+        tarjeta.addEventListener("touchstart", mostrar);
+        tarjeta.addEventListener("touchend", ocultar);
+        tarjeta.addEventListener("mousedown", mostrar);
+        tarjeta.addEventListener("mouseup", ocultar);
+        tarjeta.addEventListener("mouseleave", ocultar);
+
+        function mostrar(e) {
+            if(e.cancelable) e.preventDefault();
+            tarjeta.classList.add("revelada");
+            if (impostoresIndices.includes(jugadorActual)) {
+                tarjeta.classList.add("impostor");
+                vibrar([100, 50, 100, 50, 300]); 
+            } else { vibrar(60); }
+        }
+
+        function ocultar(e) {
+            tarjeta.classList.remove("revelada");
+            tarjeta.classList.remove("impostor");
+            btnSiguiente.classList.remove("oculto");
+        }
+
+        function siguienteJugador() {
+            vibrar(50);
+            if (jugadorActual < jugadoresTotal) {
+                jugadorActual++;
+                actualizarPantallaRevelar();
+            } else {
+                pantallaRevelar.classList.add("oculto");
+                pantallaJuego.classList.remove("oculto");
+                iniciarTimer();
+            }
+        }
+
+        function iniciarTimer() {
+            tiempoRestante = 180; 
+            actualizarTimerVisual();
+            if (intervaloTimer) clearInterval(intervaloTimer);
+            intervaloTimer = setInterval(() => {
+                tiempoRestante--;
+                actualizarTimerVisual();
+                if (tiempoRestante <= 0) {
+                    clearInterval(intervaloTimer);
+                    vibrar([500, 200, 500, 200, 1000]); 
+                }
+            }, 1000);
+        }
+
+        function actualizarTimerVisual() {
+            const minutos = Math.floor(tiempoRestante / 60);
+            const segundos = tiempoRestante % 60;
+            const texto = (minutos < 10 ? "0" : "") + minutos + ":" + (segundos < 10 ? "0" : "") + segundos;
+            timerBox.innerText = texto;
+            if (tiempoRestante <= 10) timerBox.classList.add("tiempo-agotado");
+            else timerBox.classList.remove("tiempo-agotado");
+        }
+
+        function reiniciarJuego() {
+            vibrar(50);
+            if (intervaloTimer) clearInterval(intervaloTimer);
+            pantallaJuego.classList.add("oculto");
+            pantallaInicio.classList.remove("oculto");
+        }
+        
+        function detenerContador() {
+            vibrar(150);
+            if (intervaloTimer) clearInterval(intervaloTimer);
+            tiempoRestante = 0;
+            actualizarTimerVisual();
+        }
+        
+        function revelarImpostor() {
+            if (tiempoRestante > 0) {
+                vibrar(100);
+                document.getElementById("texto-revelacion").innerHTML = "⏳ <b>El debate todavía no terminó</b><br><br>Esperá a que el contador llegue a <span class='impostor-rojo'>00:00</span>.";
+                document.getElementById("modal-revelacion").classList.remove("oculto");
+                return;
+            }
+            vibrar([100, 50, 100]);
+            let texto = "";
+            if (impostoresIndices.length === 1) {
+                texto = `El jugador ${impostoresIndices[0]} era el <span class="impostor-rojo">IMPOSTOR</span>`;
+            } else {
+                texto = `Los jugadores ${impostoresIndices.join(", ")} eran los <span class="impostor-rojo">IMPOSTORES</span>`;
+            }
+            document.getElementById("texto-revelacion").innerHTML = texto;
+            document.getElementById("modal-revelacion").classList.remove("oculto");
+        }
+        
+        function cerrarModal() {
+            document.getElementById("modal-revelacion").classList.add("oculto");
+        }
+
+        // --- FUNCIONES DEL MENÚ (NUEVO) ---
+        function toggleMenu() {
+            vibrar(30);
+            const menu = document.getElementById("overlayMenu");
+            // Alternar: si tiene 'oculto', se lo saca. Si no, se lo pone.
+            if (menu.classList.contains("oculto")) {
+                menu.classList.remove("oculto");
+            } else {
+                menu.classList.add("oculto");
+            }
+        }
+        
+        // Cerrar si tocan lo negro (afuera de la caja)
+        function cerrarMenu(event) {
+            if (event.target.id === "overlayMenu") {
+                document.getElementById("overlayMenu").classList.add("oculto");
+            }
+        }
+    </script>
+    
+    <div id="modal-revelacion" class="modal oculto">
+        <div class="modal-contenido">
+            <p id="texto-revelacion"></p>
+            <button class="btn-primary" onclick="cerrarModal()">Aceptar</button>
+        </div>
+    </div>
+</body>
+</html>
